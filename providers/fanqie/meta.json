@@ -1,6 +1,6 @@
 {
   "name": "番茄小说",
-  "description": "Fanqie Novel Chinese web novel metadata: titles, authors, covers, descriptions, tags, ratings",
+  "description": "Fanqie Novel Chinese web novel metadata via book ID or URL: titles, authors, covers, descriptions, tags",
   "languages": [
     "zh"
   ],

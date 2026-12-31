@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Fanqie Novel (番茄小说) metadata provider for Calibre-Web-Automated."""
+"""Fanqie Novel (番茄小说) metadata provider for Calibre-Web-Automated.
 
-from concurrent.futures import ThreadPoolExecutor
+Zero-config direct lookup via book_id or fanqienovel.com/page/<book_id> URL.
+"""
+
 from datetime import datetime, timedelta, timezone
 import json
 import re
@@ -15,7 +17,6 @@ from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
 
 log = logger.create()
 
-SEARCH_URL = "https://fanqienovel.com/api/author/search/search_book/v1"
 BOOK_URL_TEMPLATE = "https://fanqienovel.com/page/{book_id}"
 
 DEFAULT_HEADERS = {
@@ -24,6 +25,7 @@ DEFAULT_HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/131.0.0.0 Safari/537.36"
     ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "zh-CN,zh;q=0.9",
     "Referer": "https://fanqienovel.com/",
 }
@@ -40,35 +42,7 @@ TZ_CN = timezone(timedelta(hours=8))
 class Fanqie(Metadata):
     __name__ = "番茄小说"
     __id__ = "fanqie"
-    settings_help = (
-        "直接输入番茄 book_id 或书籍链接（fanqienovel.com/page/...）无需配置即可直查详情页；"
-        "按书名关键词搜索需要在下方填写番茄小说网登录 Cookie（包含 sessionid）。"
-    )
-    settings_link = "https://fanqienovel.com"
-    settings_fields = [
-        {
-            "key": "cookie",
-            "label": "番茄小说 Cookie",
-            "type": "password",
-            "recommended": True,
-            "default": "",
-            "help": "浏览器登录 fanqienovel.com 后在开发者工具中复制请求 Cookie（需包含 sessionid），用于关键词搜索。",
-        },
-        {
-            "key": "limit",
-            "label": "每次搜索返回条数",
-            "type": "choice",
-            "choices": [["5", "5"], ["10", "10"], ["20", "20"]],
-            "default": "10",
-        },
-        {
-            "key": "fetch_details",
-            "label": "拉取详情页补充简介与标签",
-            "type": "bool",
-            "default": False,
-            "help": "关键词搜索命中后额外拉取官方详情页，补全完整简介与 categoryV2 分类标签。",
-        },
-    ]
+    settings_fields: List[dict] = []
 
     def _source(self) -> MetaSourceInfo:
         return MetaSourceInfo(
@@ -76,24 +50,6 @@ class Fanqie(Metadata):
             description=self.__name__,
             link="https://fanqienovel.com",
         )
-
-    def _get_cookie(self) -> str:
-        raw = self.setting("cookie")
-        return str(raw).strip() if raw else ""
-
-    def _get_limit(self) -> int:
-        raw = self.setting("limit")
-        try:
-            value = int(raw)
-        except (TypeError, ValueError):
-            value = 10
-        return max(1, min(20, value))
-
-    def _get_fetch_details(self) -> bool:
-        raw = self.setting("fetch_details")
-        if isinstance(raw, str):
-            return raw.strip().lower() in {"1", "true", "yes", "on"}
-        return bool(raw)
 
     @staticmethod
     def _extract_book_id(query: str) -> Optional[str]:
@@ -261,14 +217,7 @@ class Fanqie(Metadata):
     def _fetch_detail_record(self, book_id: str, generic_cover: str) -> Optional[MetaRecord]:
         url = BOOK_URL_TEMPLATE.format(book_id=book_id)
         try:
-            response = requests.get(
-                url,
-                headers={
-                    **DEFAULT_HEADERS,
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                },
-                timeout=REQUEST_TIMEOUT,
-            )
+            response = requests.get(url, headers=DEFAULT_HEADERS, timeout=REQUEST_TIMEOUT)
             response.raise_for_status()
         except Exception as exc:
             log.warning("Fanqie detail request failed for %s: %s", book_id, exc)
@@ -285,60 +234,6 @@ class Fanqie(Metadata):
 
         return self._map_record(page, generic_cover)
 
-    @staticmethod
-    def _extract_search_items(payload) -> List[Dict]:
-        if not isinstance(payload, dict):
-            return []
-        data = payload.get("data")
-        if isinstance(data, dict):
-            items = data.get("search_book_data_list")
-            if isinstance(items, list):
-                return [item for item in items if isinstance(item, dict)]
-            fallback = data.get("book_data")
-            if isinstance(fallback, list):
-                return [item for item in fallback if isinstance(item, dict)]
-        elif isinstance(data, list):
-            return [item for item in data if isinstance(item, dict)]
-        return []
-
-    def _search_by_keyword(self, query: str, cookie: str, limit: int) -> List[Dict]:
-        headers = {
-            **DEFAULT_HEADERS,
-            "Accept": "application/json, text/plain, */*",
-            "Cookie": cookie,
-        }
-        try:
-            response = requests.get(
-                SEARCH_URL,
-                params={
-                    "filter": "127,127,127,127",
-                    "page_count": limit,
-                    "page_index": 0,
-                    "query_type": 0,
-                    "query_word": query,
-                },
-                headers=headers,
-                timeout=REQUEST_TIMEOUT,
-            )
-            response.raise_for_status()
-        except Exception as exc:
-            log.warning("Fanqie search request failed: %s", exc)
-            return []
-
-        if not response.text or not response.text.strip():
-            log.warning(
-                "Fanqie search returned empty response; Cookie may be missing or expired"
-            )
-            return []
-
-        try:
-            payload = response.json()
-        except ValueError as exc:
-            log.warning("Fanqie search returned invalid JSON: %s", exc)
-            return []
-
-        return self._extract_search_items(payload)[:limit]
-
     def search(
         self,
         query: str,
@@ -348,90 +243,18 @@ class Fanqie(Metadata):
         if not self.active or not query or not query.strip():
             return []
 
-        cleaned_query = query.strip()
-        if book_id := self._extract_book_id(cleaned_query):
-            detail = self._fetch_detail_record(book_id, generic_cover)
-            return [detail] if detail else []
-
-        cookie = self._get_cookie()
-        if not cookie:
-            log.warning(
-                "Fanqie keyword search requires Cookie in provider settings; "
-                "use a book_id or fanqienovel.com/page/<id> URL for zero-config lookup"
+        book_id = self._extract_book_id(query.strip())
+        if not book_id:
+            log.debug(
+                "Fanqie only supports direct lookup via book_id or fanqienovel.com/page/<id> URL"
             )
             return []
 
-        limit = self._get_limit()
-        items = self._search_by_keyword(cleaned_query, cookie, limit)
-        if not items:
-            return []
-
-        records: List[MetaRecord] = []
-        for item in items:
-            record = self._map_record(item, generic_cover)
-            if record:
-                records.append(record)
-
-        if not records or not self._get_fetch_details():
-            return records
-
-        enriched: List[MetaRecord] = list(records)
-        with ThreadPoolExecutor(max_workers=3, thread_name_prefix="fanqie") as executor:
-            futures = {
-                executor.submit(self._fetch_detail_record, rec.id, generic_cover): idx
-                for idx, rec in enumerate(records)
-            }
-            for future, idx in futures.items():
-                try:
-                    detail = future.result()
-                except Exception as exc:
-                    log.warning("Fanqie detail enrichment error for %s: %s", records[idx].id, exc)
-                    continue
-                if detail:
-                    if not detail.rating and records[idx].rating:
-                        detail.rating = records[idx].rating
-                    enriched[idx] = detail
-
-        return enriched
+        detail = self._fetch_detail_record(book_id, generic_cover)
+        return [detail] if detail else []
 
     def test_connection(self) -> Tuple[bool, str]:
-        cookie = self._get_cookie()
-        if cookie:
-            headers = {
-                **DEFAULT_HEADERS,
-                "Accept": "application/json, text/plain, */*",
-                "Cookie": cookie,
-            }
-            try:
-                response = requests.get(
-                    SEARCH_URL,
-                    params={
-                        "filter": "127,127,127,127",
-                        "page_count": 1,
-                        "page_index": 0,
-                        "query_type": 0,
-                        "query_word": "十日终焉",
-                    },
-                    headers=headers,
-                    timeout=REQUEST_TIMEOUT,
-                )
-                response.raise_for_status()
-            except Exception as exc:
-                return False, f"请求番茄搜索接口失败：{exc}"
-
-            if not response.text or not response.text.strip():
-                return False, "番茄搜索返回空响应，请检查 Cookie（尤其是 sessionid）是否有效或已过期。"
-            try:
-                payload = response.json()
-            except ValueError:
-                return False, "番茄搜索未返回合法 JSON，请检查 Cookie（尤其是 sessionid）是否有效或已过期。"
-
-            items = self._extract_search_items(payload)
-            if not items:
-                return False, "番茄搜索未返回结果，请检查 Cookie（尤其是 sessionid）是否有效或已过期。"
-            return True, f"Cookie 有效，关键词搜索连接正常（返回 {len(items)} 条测试结果）。"
-
         probe = self._fetch_detail_record("7143038691944959011", "")
         if not probe:
-            return False, "未配置 Cookie，且番茄详情页直查探活失败，请检查网络连接。"
-        return True, "详情页直查可用（支持直接输入 book_id 或书籍链接）；如需按书名搜索，请配置番茄小说 Cookie。"
+            return False, "番茄详情页直查失败，请检查网络连接。"
+        return True, f"详情页直查可用（测试获取《{probe.title}》成功）。"

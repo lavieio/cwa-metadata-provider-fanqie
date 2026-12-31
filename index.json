@@ -4,7 +4,7 @@
     {
       "id": "fanqie",
       "name": "番茄小说",
-      "description": "Fanqie Novel Chinese web novel metadata: titles, authors, covers, descriptions, tags, ratings",
+      "description": "Fanqie Novel Chinese web novel metadata via book ID or URL: titles, authors, covers, descriptions, tags",
       "languages": [
         "zh"
       ],
@@ -17,7 +17,7 @@
       "api_version": 1,
       "min_cwa": "5.0.0",
       "url": "https://raw.githubusercontent.com/lavieio/cwa-metadata-provider-fanqie/main/providers/fanqie/provider.py",
-      "sha256": "ecf2fb327ca347da0b4f39ab3d6ac0393f3db2292ca6be08864dd6df6c7e5a46",
+      "sha256": "de8410f41ca805c04a61abce884bf200abc68c9c6e1a861c9159a6490adf803e",
       "broken": false,
       "broken_reason": "",
       "retired": ""
