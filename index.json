@@ -16,7 +16,7 @@
       "version": "1.0.0",
       "api_version": 1,
       "min_cwa": "5.0.0",
-      "url": "https://raw.githubusercontent.com/lavieio/cwa-metadata-provider-fanqie/main/providers/fanqie/provider.py",
+      "url": "https://raw.githubusercontent.com/lavieio/cwa-metadata-provider-fanqie/0c5b0b52cc8dd2109d2d17211aead7f2ec465009/providers/fanqie/provider.py",
       "sha256": "de8410f41ca805c04a61abce884bf200abc68c9c6e1a861c9159a6490adf803e",
       "broken": false,
       "broken_reason": "",
