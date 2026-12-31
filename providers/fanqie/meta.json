@@ -1,0 +1,17 @@
+{
+  "name": "番茄小说",
+  "description": "Fanqie Novel Chinese web novel metadata: titles, authors, covers, descriptions, tags, ratings",
+  "languages": [
+    "zh"
+  ],
+  "regions": [
+    "CN"
+  ],
+  "author": "lavieio",
+  "homepage": "https://fanqienovel.com",
+  "version": "1.0.0",
+  "api_version": 1,
+  "min_cwa": "5.0.0",
+  "broken": false,
+  "broken_reason": ""
+}

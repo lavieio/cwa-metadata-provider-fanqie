@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "providers": [
+    {
+      "id": "fanqie",
+      "name": "番茄小说",
+      "description": "Fanqie Novel Chinese web novel metadata: titles, authors, covers, descriptions, tags, ratings",
+      "languages": [
+        "zh"
+      ],
+      "regions": [
+        "CN"
+      ],
+      "author": "lavieio",
+      "homepage": "https://fanqienovel.com",
+      "version": "1.0.0",
+      "api_version": 1,
+      "min_cwa": "5.0.0",
+      "url": "https://raw.githubusercontent.com/lavieio/cwa-metadata-provider-fanqie/main/providers/fanqie/provider.py",
+      "sha256": "ecf2fb327ca347da0b4f39ab3d6ac0393f3db2292ca6be08864dd6df6c7e5a46",
+      "broken": false,
+      "broken_reason": "",
+      "retired": ""
+    }
+  ]
+}
